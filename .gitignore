@@ -4,3 +4,12 @@ app/build/
 local.properties
 *.iml
 .DS_Store
+
+*.keystore
+*.jks
+
+obj/
+gen/
+out/
+android.jar
+

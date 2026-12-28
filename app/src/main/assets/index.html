@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flash AI</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #10131c;
+    color: #f4f5fa;
+    font-family: Arial, sans-serif;
+}
+
+header {
+    padding: 22px;
+    background: #191e2b;
+    border-bottom: 1px solid #303749;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 25px;
+}
+
+header p {
+    color: #9da8bc;
+    margin-bottom: 0;
+}
+
+main {
+    max-width: 650px;
+    margin: auto;
+    padding: 18px;
+}
+
+#out {
+    min-height: 300px;
+    background: #191e2b;
+    border: 1px solid #303749;
+    border-radius: 15px;
+    padding: 17px;
+    white-space: pre-wrap;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+textarea {
+    width: 100%;
+    min-height: 75px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid #39445a;
+    background: #191e2b;
+    color: white;
+    font-size: 16px;
+    resize: vertical;
+}
+
+button, .file-label {
+    display: inline-block;
+    border: 0;
+    border-radius: 10px;
+    padding: 12px 17px;
+    margin: 5px 3px 5px 0;
+    background: #5968ee;
+    color: white;
+    font-size: 15px;
+}
+
+.secondary { background: #30394e; }
+
+input[type=file] { display: none; }
+
+#preview {
+    max-width: 100%;
+    max-height: 230px;
+    display: none;
+    margin-top: 12px;
+    border-radius: 12px;
+}
+
+#status {
+    color: #9da8bc;
+    font-size: 13px;
+    margin: 12px 0;
+}
+</style>
+</head>
+
+<body>
+<header>
+    <h1>FLASH AI</h1>
+    <p>Your intelligent assistant</p>
+</header>
+
+<main>
+    <div id="out">Welcome to Flash AI.
+
+Ask a question or use the microphone to search the web.</div>
+
+<div id="status">Ready</div>
+
+<textarea id="q" placeholder="Ask Flash AI something..."></textarea>
+
+<div>
+    <button onclick="runSearch()">Search web</button>
+    <button class="secondary"
+        onclick="window.FlashNative?.startVoiceInput()">
+        🎙 Voice
+    </button>
+
+    <label class="file-label secondary">
+        Select image
+        <input id="image" type="file" accept="image/*">
+    </label>
+</div>
+
+<img id="preview" alt="Selected image preview">
+
+<script>
+const output = document.getElementById("out");
+const statusText = document.getElementById("status");
+
+function runSearch() {
+    const query = document.getElementById("q").value.trim();
+
+    if (!query) return;
+
+    if (!window.FlashNative) {
+        output.textContent = "Android connection unavailable.";
+        return;
+    }
+
+    statusText.textContent = "Searching...";
+    output.textContent = "Searching the web for: " + query;
+
+    window.FlashNative.searchDuckDuckGo(query);
+}
+
+window.onSearchResult = function(json) {
+    try {
+        const data = JSON.parse(json);
+
+        const answer =
+            data.AbstractText ||
+            data.Answer ||
+            data.Definition ||
+            (data.RelatedTopics?.[0]?.Text) ||
+            "No instant answer was returned. Try a more specific search.";
+
+        output.textContent = answer;
+        statusText.textContent = "Search complete";
+
+        if (answer.length > 0) {
+            window.FlashNative?.speak(answer.slice(0, 220));
+        }
+    } catch (e) {
+        output.textContent = "Could not read the search response.";
+        statusText.textContent = "Error";
+    }
+};
+
+window.onVoiceResult = function(text) {
+    document.getElementById("q").value = text;
+    runSearch();
+};
+
+window.onNativeError = function(message) {
+    output.textContent = message;
+    statusText.textContent = "Something went wrong";
+};
+
+document.getElementById("image").addEventListener("change", function() {
+    const file = this.files && this.files[0];
+
+    if (!file) return;
+
+    const preview = document.getElementById("preview");
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+
+    output.textContent =
+        "Image selected: " + file.name +
+        "\n\nImage preview is available. AI image recognition " +
+        "still needs to be connected to a vision model.";
+
+    statusText.textContent = "Image selected";
+});
+</script>
+</main>
+</body>
+</html>
